@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Flourishing Plan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals -->
+    <!-- Application Structure Plan: The application is designed as a single-page dashboard. A fixed sidebar navigation allows users to easily switch between the six core domains of flourishing and an interactive progress tracker. This structure was chosen over a simple long-scroll page to make the content more digestible and to encourage focused exploration of each domain. The key interaction is the dynamic content switching and the real-time update of the progress tracker chart via sliders, turning a passive document into an active self-assessment tool. -->
+    <!-- Visualization & Content Choices: The core visualization is a Radar Chart from Chart.js, chosen because it's ideal for comparing multiple quantitative variables (the user's self-rated scores across the 6 domains), providing a holistic 'snapshot' of their flourishing. This directly supports the goal of self-assessment. Content from the report is organized into distinct, interactive sections (toggled by the navigation) to improve readability and user engagement. The interaction involves sliders that update the chart, providing immediate visual feedback. This is more engaging than static text and aligns with the goal of creating a practical tool. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF8;
+            color: #333;
+        }
+        .nav-item {
+            transition: all 0.2s ease-in-out;
+        }
+        .nav-item.active {
+            background-color: #EAE6E1;
+            color: #A58A73;
+            font-weight: 700;
+        }
+        .nav-item:hover {
+            background-color: #F5F2EF;
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 60vh;
+            max-height: 500px;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="flex flex-col md:flex-row min-h-screen">
+        <!-- Sidebar Navigation -->
+        <nav class="w-full md:w-64 bg-white md:border-r border-gray-200 flex-shrink-0">
+            <div class="p-6">
+                <h1 class="text-2xl font-bold text-[#A58A73]">Flourishing Plan</h1>
+                <p class="text-sm text-gray-500 mt-1">Your Personal Blueprint</p>
+            </div>
+            <ul class="mt-4 space-y-2 px-4" id="navigation">
+                <li><a href="#home" data-target="home" class="nav-item flex items-center p-3 rounded-lg active">
+                    <span class="mr-3">🏠</span> Home
+                </a></li>
+                <li><a href="#health" data-target="health" class="nav-item flex items-center p-3 rounded-lg">
+                    <span class="mr-3">❤️</span> Health
+                </a></li>
+                <li><a href="#meaning" data-target="meaning" class="nav-item flex items-center p-3 rounded-lg">
+                    <span class="mr-3">🧭</span> Meaning & Purpose
+                </a></li>
+                <li><a href="#relationships" data-target="relationships" class="nav-item flex items-center p-3 rounded-lg">
+                    <span class="mr-3">🤝</span> Relationships
+                </a></li>
+                <li><a href="#character" data-target="character" class="nav-item flex items-center p-3 rounded-lg">
+                    <span class="mr-3">👤</span> Character & Virtue
+                </a></li>
+                <li><a href="#creativity" data-target="creativity" class="nav-item flex items-center p-3 rounded-lg">
+                    <span class="mr-3">🎨</span> Creativity & Learning
+                </a></li>
+                <li><a href="#financial" data-target="financial" class="nav-item flex items-center p-3 rounded-lg">
+                    <span class="mr-3">💰</span> Financial Security
+                </a></li>
+                 <li><a href="#tracker" data-target="tracker" class="nav-item flex items-center p-3 rounded-lg">
+                    <span class="mr-3">📊</span> Progress Tracker
+                </a></li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-6 md:p-10 overflow-y-auto">
+            <div id="content-container">
+                <!-- Content sections will be injected here by JavaScript -->
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const contentData = {
+            home: {
+                title: 'A Blueprint for a Flourishing Life',
+                icon: '🏠',
+                content: `
+                    <p class="text-lg text-gray-700 leading-relaxed">The ancient Greeks had a word for it: <strong>eudaimonia</strong>, which is often translated as "human flourishing." It's not about fleeting happiness, but about living a life of meaning and purpose, where you're fully realizing your potential. This interactive plan is designed to help you build that life, not just dream about it. It’s a tool for both introspection and action.</p>
+                    <p class="mt-4 text-lg text-gray-700 leading-relaxed">Use the navigation on the left to explore each domain. In the <strong>Progress Tracker</strong> section, you can visually assess your current standing in each area, turning this guide into a living document for your personal growth.</p>
+                `
+            },
+            health: {
+                title: 'Health: Your Foundation',
+                icon: '❤️',
+                challenge: "What if you started treating your physical and mental health as a sacred, lifelong project?",
+                shortTerm: [
+                    "<strong>Physical:</strong> Identify one unhealthy habit to swap. For example, trade a late-night snack for a cup of herbal tea.",
+                    "<strong>Mental:</strong> Choose a single 5-minute ritual to quiet your mind, like a guided breathing exercise.",
+                    "<strong>Sleep:</strong> Commit to a non-negotiable bedtime for five out of the next seven nights."
+                ],
+                longTerm: [
+                    "<strong>Physical:</strong> What's one physical feat you'd love to achieve that's currently outside your reach? (e.g., running a 10K).",
+                    "<strong>Mental:</strong> Explore a deeper practice, like meditation, journaling, or working with a therapist or coach."
+                ],
+                rituals: [
+                    "<strong>Habit Stacking:</strong> Attach a new habit to an existing one. 'After I brew my coffee, I will do 10 squats.'",
+                    "<strong>'Sunday Reset':</strong> Design a weekly ritual to set yourself up for health success. Plan meals or prep your gym bag."
+                ]
+            },
+            meaning: {
+                title: 'Meaning & Purpose: Your Why',
+                icon: '🧭',
+                challenge: "If you had to explain the core purpose of your life in one sentence, what would it be?",
+                shortTerm: [
+                    "<strong>Reflect:</strong> Spend five minutes each day answering: 'What action today felt most aligned with my values?'",
+                    "<strong>Connect:</strong> Reach out to one person who embodies a purpose-driven life and ask them one question about their journey."
+                ],
+                longTerm: [
+                    "<strong>Your Mission Statement:</strong> Draft a personal mission statement. It's a living document that defines what you're here to contribute.",
+                    "<strong>Find Your 'Flow' State:</strong> What activities make you lose track of time? Intentionally incorporate more of these into your life."
+                ],
+                rituals: [
+                    "<strong>Daily 'Why':</strong> Start your day by writing down one word that represents your purpose for that day (e.g., 'patience', 'creativity').",
+                    "<strong>Quarterly Review:</strong> Once every three months, review your personal mission statement and assess your alignment."
+                ]
+            },
+            relationships: {
+                title: 'Relationships: Your Currency',
+                icon: '🤝',
+                challenge: "Who are the five people in your life who truly make you feel seen, and do they know it?",
+                shortTerm: [
+                    "<strong>Gratitude:</strong> Send a genuine, specific text to one person to express your gratitude for them.",
+                    "<strong>Initiate:</strong> Plan a 1-on-1 interaction with a friend you haven't spoken to in a while."
+                ],
+                longTerm: [
+                    "<strong>Cultivate Your 'Inner Circle':</strong> Intentionally identify and invest in the relationships that bring you the most joy and growth.",
+                    "<strong>Become a Connector:</strong> Look for ways to connect two people you know who would benefit from knowing each other."
+                ],
+                rituals: [
+                    "<strong>'Relationship Bank':</strong> Keep a list of people to stay connected with. Once a week, check in on one person meaningfully.",
+                    "<strong>'Presence Practice':</strong> When with someone, put your phone away and give them your full, undivided attention."
+                ]
+            },
+            character: {
+                title: 'Character & Virtue: Your Compass',
+                icon: '👤',
+                challenge: "If your character was a book, what would its central theme be? What's one virtue you wish you had more of?",
+                shortTerm: [
+                    "<strong>Identify:</strong> Choose one specific virtue you want to cultivate (e.g., patience, courage, integrity).",
+                    "<strong>Practice:</strong> Find one micro-opportunity to practice that virtue each day."
+                ],
+                longTerm: [
+                    "<strong>A 'Character Audit':</strong> Analyze a difficult past situation. How did you react? How would someone you admire have reacted?",
+                    "<strong>Find a Mentor:</strong> Seek out a person who embodies the virtues you admire and learn from their example."
+                ],
+                rituals: [
+                    "<strong>Daily Review:</strong> At day's end, reflect on one choice and ask, 'Was that in line with the person I want to be?'",
+                    "<strong>Moral Imagination:</strong> Use the 'what would X do?' framework to navigate difficult situations."
+                ]
+            },
+            creativity: {
+                title: 'Creativity & Learning: Your Growth',
+                icon: '🎨',
+                challenge: "When was the last time you created something just for the joy of it, without worrying about the outcome?",
+                shortTerm: [
+                    "<strong>Create:</strong> Spend 15 minutes this week on a creative task: doodling, writing, tinkering, or trying a new recipe.",
+                    "<strong>Consume with Purpose:</strong> Choose one subject you know nothing about and watch a short documentary on it."
+                ],
+                longTerm: [
+                    "<strong>Deep Dive:</strong> What's a skill you've always wanted to learn? Make it a long-term project for the joy of mastery.",
+                    "<strong>Personal Project:</strong> Commit to one personal creative project each year."
+                ],
+                rituals: [
+                    "<strong>'Curiosity Journal':</strong> Keep a running list of questions you're curious about. Explore one when you have a spare moment.",
+                    "<strong>'Friday Freestyle':</strong> Dedicate a small block of time each week to free-form creative play with no agenda."
+                ]
+            },
+            financial: {
+                title: 'Financial Security: Your Freedom',
+                icon: '💰',
+                challenge: "Are your spending habits supporting your vision of a flourishing life, or are they a barrier to it?",
+                shortTerm: [
+                    "<strong>Audit:</strong> Review your spending for the past week. Identify one category that doesn’t align with your values.",
+                    "<strong>Automate:</strong> Set up one small, automated transfer into a savings or investment account."
+                ],
+                longTerm: [
+                    "<strong>Define 'Enough':</strong> What does true financial freedom look like for you? Define it in concrete terms.",
+                    "<strong>The 'Flourishing Fund':</strong> Create a specific fund for experiences that contribute to your flourishing."
+                ],
+                rituals: [
+                    "<strong>Daily Check-in:</strong> Spend one minute each day looking at your bank account to stay connected to your finances.",
+                    "<strong>Mindful Spending:</strong> Before a non-essential purchase, ask: 'Does this bring me closer to my vision of flourishing?'"
+                ]
+            },
+            tracker: {
+                title: 'Progress Tracker',
+                icon: '📊',
+                content: `
+                    <p class="text-lg text-gray-700 leading-relaxed mb-6">Use the sliders below to rate your current level of satisfaction in each domain of your life, from 1 (low) to 10 (high). Your Flourishing Chart will update in real-time to give you a visual snapshot of your well-being. This isn't about achieving a perfect score; it's about honest self-assessment and identifying areas for growth.</p>
+                    <div class="chart-container mb-8">
+                        <canvas id="flourishChart"></canvas>
+                    </div>
+                    <div id="sliders" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+                `
+            }
+        };
+
+        const contentContainer = document.getElementById('content-container');
+        const navigation = document.getElementById('navigation');
+        let flourishChart;
+
+        const createSectionHTML = (key, data) => {
+            if (key === 'home' || key === 'tracker') {
+                return `
+                    <div id="${key}" class="content-section">
+                        <h2 class="text-4xl font-bold text-gray-800 mb-6 flex items-center"><span class="mr-4">${data.icon}</span> ${data.title}</h2>
+                        ${data.content}
+                    </div>
+                `;
+            }
+
+            return `
+                <div id="${key}" class="content-section">
+                    <h2 class="text-4xl font-bold text-gray-800 mb-2 flex items-center"><span class="mr-4">${data.icon}</span> ${data.title}</h2>
+                    <p class="text-lg italic text-gray-600 mb-8">${data.challenge}</p>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 class="font-bold text-xl text-[#A58A73] mb-3">Short-Term: The Next 7 Days</h3>
+                            <ul class="list-disc list-inside space-y-2 text-gray-700">${data.shortTerm.map(item => `<li>${item}</li>`).join('')}</ul>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 class="font-bold text-xl text-[#A58A73] mb-3">Longer-Term: The Next 1-5 Years</h3>
+                            <ul class="list-disc list-inside space-y-2 text-gray-700">${data.longTerm.map(item => `<li>${item}</li>`).join('')}</ul>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h3 class="font-bold text-xl text-[#A58A73] mb-3">Habits, Systems, & Rituals</h3>
+                            <ul class="list-disc list-inside space-y-2 text-gray-700">${data.rituals.map(item => `<li>${item}</li>`).join('')}</ul>
+                        </div>
+                    </div>
+                </div>
+            `;
+        };
+
+        const setupChart = () => {
+            const ctx = document.getElementById('flourishChart').getContext('2d');
+            const labels = ['Health', 'Meaning', 'Relationships', 'Character', 'Creativity', 'Financial'];
+            const initialData = labels.map(() => 5);
+
+            flourishChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'My Flourishing Score',
+                        data: initialData,
+                        backgroundColor: 'rgba(165, 138, 115, 0.2)',
+                        borderColor: 'rgba(165, 138, 115, 1)',
+                        borderWidth: 2,
+                        pointBackgroundColor: 'rgba(165, 138, 115, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(165, 138, 115, 1)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: {
+                                color: '#EAE6E1'
+                            },
+                            grid: {
+                                color: '#EAE6E1'
+                            },
+                            pointLabels: {
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                },
+                                color: '#333'
+                            },
+                            ticks: {
+                                beginAtZero: true,
+                                min: 0,
+                                max: 10,
+                                stepSize: 2,
+                                backdropColor: 'rgba(0,0,0,0)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    }
+                }
+            });
+            
+            setupSliders(labels, initialData);
+        };
+        
+        const setupSliders = (labels, initialData) => {
+            const slidersContainer = document.getElementById('sliders');
+            slidersContainer.innerHTML = '';
+            labels.forEach((label, index) => {
+                const sliderHTML = `
+                    <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
+                        <label for="${label.toLowerCase()}-slider" class="block font-medium text-gray-700">${label}</label>
+                        <div class="flex items-center space-x-4 mt-2">
+                            <input type="range" id="${label.toLowerCase()}-slider" min="0" max="10" value="${initialData[index]}" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" data-index="${index}">
+                            <span id="${label.toLowerCase()}-value" class="font-bold text-[#A58A73] w-8 text-center">${initialData[index]}</span>
+                        </div>
+                    </div>
+                `;
+                slidersContainer.innerHTML += sliderHTML;
+            });
+
+            slidersContainer.querySelectorAll('input[type="range"]').forEach(slider => {
+                slider.addEventListener('input', (event) => {
+                    const index = event.target.dataset.index;
+                    const value = event.target.value;
+                    document.getElementById(`${labels[index].toLowerCase()}-value`).textContent = value;
+                    flourishChart.data.datasets[0].data[index] = value;
+                    flourishChart.update();
+                });
+            });
+        };
+
+        const switchTab = (targetId) => {
+            document.querySelectorAll('.content-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.getElementById(targetId).classList.add('active');
+
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.target === targetId) {
+                    item.classList.add('active');
+                }
+            });
+
+            if (targetId === 'tracker' && !flourishChart) {
+                setTimeout(setupChart, 0);
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            for (const [key, data] of Object.entries(contentData)) {
+                contentContainer.innerHTML += createSectionHTML(key, data);
+            }
+
+            navigation.addEventListener('click', (e) => {
+                e.preventDefault();
+                const link = e.target.closest('a');
+                if (link) {
+                    const targetId = link.dataset.target;
+                    switchTab(targetId);
+                }
+            });
+
+            switchTab('home');
+        });
+    </script>
+</body>
+</html>
+
+
